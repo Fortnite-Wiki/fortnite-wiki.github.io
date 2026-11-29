@@ -94,16 +94,20 @@ export function buildHotfixChangeEntries(report, index, localizationKeys, hotfix
         const record = change.current || change.previous;
         if (!record?.key || !['added', 'removed', 'modified'].includes(change.type)) continue;
         const matches = index.filter(entry => {
+            // Only surface hotfixes tied to an actual cosmetic. Display assets,
+            // bundles, and unmatched localization keys are not cosmetic-data
+            // changes and would otherwise produce noisy fallback entries.
+            if (!entry.id || !entry.path || entry.bundle_id) return false;
             const field = localizationKeys[entry.path || entry.da_path];
             return field?.Key === record.key && (field.Namespace || '') === record.namespace;
         });
+        if (!matches.length) continue;
         const status = change.type === 'added' ? 'ADDED' : change.type === 'removed' ? 'REMOVED' : 'CHANGED';
-        const targets = matches.length ? matches : [null];
-        for (const entry of targets) {
-            const original = entry && getHotfixedEntryName(entry, hotfixNames);
+        for (const entry of matches) {
+            const original = getHotfixedEntryName(entry, hotfixNames);
             const english = record.localizedStrings?.en;
             const name = change.type === 'removed' ? (english || original) : (original || english);
-            const id = entry?.id || entry?.bundle_id || `Localization key ${record.key}`;
+            const id = entry.id;
             entries.push({
                 status,
                 title: name ? `${id} (${name}) [hotfix]` : id,

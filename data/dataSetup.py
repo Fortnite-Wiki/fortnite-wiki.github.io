@@ -1041,8 +1041,17 @@ def move_and_compress_companion_colors_and_materials(src_dirs):
             os.remove(src_path)
             count += 1
 
+    # FModel can omit companion material assets that still have useful data.
+    # Keep those existing outputs and report them instead of deleting them.
+    retained = 0
     for sub in ("ColorSwatches", "MaterialParameterSets"):
-        prune_generated_gz(os.path.join(base_target, sub), keep)
+        target_path = Path(base_target, sub)
+        if not target_path.exists():
+            continue
+        for destination in target_path.rglob("*.json.gz"):
+            if destination.resolve() not in keep:
+                retained += 1
+    print(f"Kept {retained} existing ColorSwatches/MaterialParameterSets outputs not in this export")
     print(f"Moved and compressed {count} ColorSwatches/MaterialParameterSets for Companions")
 
 def move_and_compress_lego():

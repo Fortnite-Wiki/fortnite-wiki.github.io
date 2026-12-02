@@ -158,8 +158,7 @@ test('collector hotfix changes become cosmetic changelog entries', () => {
   assert.deepEqual(changes[0].changes[0], {
     kind: 'changed', text: 'Changed en hotfix', before: 'Old name', after: 'New name'
   });
-  assert.equal(changes[1].status, 'ADDED');
-  assert.equal(changes[1].changes.length, 0);
+  assert.equal(changes.length, 1, 'unmatched localization keys are not cosmetic changelog entries');
 });
 
 test('the existing translation section keeps unpatched languages and uses hotfix-only languages', async () => {

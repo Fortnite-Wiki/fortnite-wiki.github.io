@@ -6,7 +6,7 @@ export function parseReport(text) {
     const entries = [];
     let current = null;
     for (const line of text.replace(/\r\n/g, '\n').split('\n')) {
-        const heading = /^(ADDED|CHANGED|REMOVED|REPLACED) (.+)$/.exec(line);
+        const heading = /^(ADDED|CHANGED|REMOVED|REPLACED|UNUSED) (.+)$/.exec(line);
         if (heading) {
             current = { status: heading[1], title: heading[2], changes: [] };
             entries.push(current);
@@ -120,7 +120,7 @@ export function buildHotfixChangeEntries(report, index, localizationKeys, hotfix
 
 function renderSummary(summary, entries) {
     summary.replaceChildren();
-    const counts = { ADDED: 0, CHANGED: 0, REMOVED: 0, REPLACED: 0 };
+    const counts = { ADDED: 0, CHANGED: 0, REMOVED: 0, REPLACED: 0, UNUSED: 0 };
     for (const entry of entries) counts[entry.status]++;
     summary.appendChild(element('span', 'summary-chip', `${entries.length} files`));
     for (const [status, count] of Object.entries(counts)) {

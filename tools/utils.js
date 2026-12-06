@@ -207,6 +207,8 @@ export function getSeasonReleased(releaseDate, settings, usePlural = false) {
 				return ` ${usePlural ? 'were' : 'was'} ${firstTextFlag}released in [[Chapter 6: Mini Season 2]]`;
 			} else if (matchedSeasonKey === 'TH') {
 				return ` ${usePlural ? 'were' : 'was'} ${firstTextFlag}released in [[Treasure Hunters]]`;
+			} else if (matchedSeasonKey === 'IS1') {
+				return ` ${usePlural ? 'were' : 'was'} ${firstTextFlag}released in [[Infinite: Season 1]]`;
 			} else {
 				const keyMatch = matchedSeasonKey.match(/^C(\d+)(M)?S(\d+)$/);
 				const chapter = keyMatch[1];

@@ -1,7 +1,7 @@
 import { loadGzJson } from '../../../tools/jsondata.js';
 import { TYPE_MAP, INSTRUMENTS_TYPE_MAP, SERIES_CONVERSION, characterBundlePattern, lockerBundlePattern, articleFor, forceTitleCase, getFormattedReleaseDate, getItemShopHistoryDate, getSeasonReleased, ensureVbucksTemplate, getMostUpToDateImage, normalizeCosmeticType, normalizeVbucksInfoboxBreaks, pageExists, sanitizeGeneratedFileNames } from '../../../tools/utils.js';
 import { initSourceReleaseControls, getSourceReleaseSettings } from '../../../tools/source-release.js';
-import { loadLocalizationHotfixes, loadHotfixEntryNames, getHotfixedEntryName, hotfixEnglish } from '../../../tools/localization-hotfixes.js?v=20261122-hotfix-names';
+import { loadLocalizationHotfixes, loadHotfixEntryNames, getHotfixedEntryName, hotfixEnglish } from '../../../tools/localization-hotfixes.js';
 
 const DATA_BASE_PATH = '../../../data/';
 

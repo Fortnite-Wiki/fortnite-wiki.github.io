@@ -1,5 +1,5 @@
 import { loadFflate, loadGzJson } from '../../jsondata.js';
-import { loadHotfixEntryNames, getHotfixedEntryName } from '../../localization-hotfixes.js?v=20261122-hotfix-names';
+import { loadHotfixEntryNames, getHotfixedEntryName } from '../../localization-hotfixes.js';
 
 const DATA_BASE_PATH = '../../../data/';
 const BASE_URL = 'https://cosmo.fdeb.live.use1a.on.epicgames.com/v1/item';

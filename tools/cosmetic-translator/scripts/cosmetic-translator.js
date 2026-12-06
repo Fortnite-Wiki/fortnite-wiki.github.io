@@ -1,7 +1,7 @@
 import { loadGzJson } from '../../../tools/jsondata.js';
 import { TYPE_MAP } from '../../../tools/utils.js';
-import { getCosmeticTranslationSection } from '../../../tools/cosmetic-translations.js?v=20261122-hotfix-names';
-import { loadHotfixEntryNames, getHotfixedEntryName } from '../../../tools/localization-hotfixes.js?v=20261122-hotfix-names';
+import { getCosmeticTranslationSection } from '../../../tools/cosmetic-translations.js';
+import { loadHotfixEntryNames, getHotfixedEntryName } from '../../../tools/localization-hotfixes.js';
 
 const DATA_BASE_PATH = '../../../data/';
 let index = [];

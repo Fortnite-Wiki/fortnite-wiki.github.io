@@ -1,5 +1,5 @@
 import { loadGzJson } from '../../jsondata.js';
-import { loadHotfixEntryNames, getHotfixedEntryName } from '../../localization-hotfixes.js?v=20261122-hotfix-names';
+import { loadHotfixEntryNames, getHotfixedEntryName } from '../../localization-hotfixes.js';
 
 import { initSourceReleaseControls, getSourceReleaseSettings, validateSourceSettings } from '../../source-release.js';
 import { initBundleControls, getBundleEntries, removeBundleEntry, setupBundleControls } from '../../bundle-controls.js';

@@ -84,7 +84,7 @@ async function getFirstBundleFromCategory(categoryName) {
 	return { bundleName: null, bundleCost: null };
 }
 import { loadGzJson } from '../../../tools/jsondata.js';
-import { loadLocalizationHotfixes, loadHotfixEntryNames, getHotfixedEntryName, hotfixEnglish, applyHotfixLanguages } from '../../../tools/localization-hotfixes.js?v=20261122-hotfix-names';
+import { loadLocalizationHotfixes, loadHotfixEntryNames, getHotfixedEntryName, hotfixEnglish, applyHotfixLanguages } from '../../../tools/localization-hotfixes.js';
 import { TYPE_MAP, INSTRUMENTS_TYPE_MAP, SERIES_CONVERSION, ensureVbucksTemplate, normalizeVbucksInfoboxBreaks, stripVbucksTemplate, sanitizeGeneratedFileNames } from '../../../tools/utils.js';
 
 const DATA_BASE_PATH = '../../../data/';

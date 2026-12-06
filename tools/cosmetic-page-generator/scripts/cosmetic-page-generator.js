@@ -5,8 +5,8 @@ import { initSourceReleaseControls, getSourceReleaseSettings, validateSourceSett
 import { initBundleControls, getBundleEntries, createBundleEntry, removeBundleEntry, setupBundleControls } from '../../../tools/bundle-controls.js';
 import { initContainedCosmeticControls, getContainedCosmeticEntries, removeContainedCosmeticEntry, setupContainedCosmeticControls } from '../../../tools/contained-cosmetic-controls.js';
 import { initFormBehaviors } from '../../../tools/form-behaviors.js';
-import { getCosmeticTranslationSection } from '../../../tools/cosmetic-translations.js?v=20261122-hotfix-names';
-import { loadLocalizationHotfixes, loadHotfixEntryNames, getHotfixedEntryName, hotfixEnglish, resolveCosmeticText } from '../../../tools/localization-hotfixes.js?v=20261122-hotfix-names';
+import { getCosmeticTranslationSection } from '../../../tools/cosmetic-translations.js';
+import { loadLocalizationHotfixes, loadHotfixEntryNames, getHotfixedEntryName, hotfixEnglish, resolveCosmeticText } from '../../../tools/localization-hotfixes.js';
 
 const DATA_BASE_PATH = '../../../data/';
 

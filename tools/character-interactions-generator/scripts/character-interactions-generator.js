@@ -1,5 +1,5 @@
 import { loadGzJson } from '../../../tools/jsondata.js';
-import { loadHotfixEntryNames, getHotfixedEntryName } from '../../../tools/localization-hotfixes.js?v=20261122-hotfix-names';
+import { loadHotfixEntryNames, getHotfixedEntryName } from '../../../tools/localization-hotfixes.js';
 import { SERIES_CONVERSION, getMostUpToDateImage, sanitizeGeneratedFileNames } from '../../../tools/utils.js';
 
 const DATA_BASE_PATH = '../../../data/';

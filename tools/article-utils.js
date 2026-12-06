@@ -83,6 +83,7 @@ function getPassPurchaseTemplate(settings) {
 
 function getBattlePassSeasonLink(settings) {
     const seasonKey = getBattlePassSeasonKey(settings);
+    if (seasonKey === 'IS1') return '[[Infinite: Season 1]]';
     if (seasonKey === 'TH') return '[[Treasure Hunters]]';
     if (seasonKey === 'C2R') return '[[Chapter 2 Remix]]';
     const miniSeasonFlag = settings.isMiniSeason ? 'Mini ' : '';

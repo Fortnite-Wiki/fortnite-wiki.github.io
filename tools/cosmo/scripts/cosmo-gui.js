@@ -17,9 +17,14 @@ const RANKED_STYLE_NAMES = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', '
 
 const RELEASES = [
 	{
+		version: '44.00',
+		key: 'JfgTxm/1gVSEwXTZx1a2zVq3rt5QOpq8/DSDQUv/Jfc=',
+		label: '44.00 - Latest',
+	},
+	{
 		version: '43.11',
 		key: 'WvZrlCTeEGZslMa6RT29x3432+ONpfk/qju6vCTicwU=',
-		label: '43.11 - Latest',
+		label: '43.11',
 	},
 	{
 		version: '43.10',

@@ -42,6 +42,7 @@ export const SEASON_RELEASE_DATES = {
     'C7S3': new Date(2026, 5, 6), // June 6, 2026
     'C7S4': new Date(2026, 7, 20), // August 20, 2026
     'TH': new Date(2026, 10, 1), // November 1, 2026
+    'IS1': new Date(2026, 11, 5), // December 5, 2026
 };
 
 export const SEASON_UPDATE_VERSIONS = {
@@ -87,7 +88,8 @@ export const SEASON_UPDATE_VERSIONS = {
     'C7S2': '40.00',
     'C7S3': '41.00',
     'C7S4': '42.00',
-    'TH': '43.00'
+    'TH': '43.00',
+    'IS1': '44.00',
 };
 
 export const OG_SEASON_RELEASE_DATES = {
@@ -169,6 +171,7 @@ export const LEGO_SEASON_NAMES = {
     ],
     "1200": [
         "Soaring Skies",
+        "Winter's Wish",
     ]
 };
 
@@ -183,6 +186,7 @@ export const LEGO_SEASON_RELEASE_DATES = {
     "Palm Paradise": new Date(2025, 7, 7), // August 7, 2025
     "Ninjago": new Date(2025, 11, 11), // December 11, 2025
     "Soaring Skies": new Date(2026, 3, 16), // April 16th, 2026
+    "Winter's Wish": new Date(2026, 11, 5), // December 5, 2026
 };
 
 export const LEGO_SEASON_UPDATE_VERSIONS = {
@@ -196,4 +200,5 @@ export const LEGO_SEASON_UPDATE_VERSIONS = {
     "Palm Paradise": '37.00',
     "Ninjago": '39.10',
     "Soaring Skies": '40.20',
+    "Winter's Wish": '44.00',
 };

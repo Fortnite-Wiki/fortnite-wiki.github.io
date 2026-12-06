@@ -13,7 +13,7 @@ export function validateSourceSettings(settings, elements) {
 		}
 
 		if (!parseBattlePassSeason(elements.bpSeason?.value)) {
-			return 'Invalid season format. Use C6S4, C2R, or TH';
+			return 'Invalid season format. Use C6S4, IS1/IS2/etc., C2R, or TH';
 		}
 
 		if (!settings.bpPassPurchase && elements.bpModeNonLinear?.checked) {
@@ -69,7 +69,7 @@ export function validateSourceSettings(settings, elements) {
 
 function parseBattlePassSeason(seasonInput) {
 	const key = seasonInput.trim().toUpperCase();
-	if (key === 'TH' || key === 'C2R') {
+	if (key === 'TH' || key === 'C2R' || /^IS\d+$/.test(key)) {
 		return { key, chapter: '', season: '', mini: false };
 	}
 	const match = key.match(/^C(\d+)(M)?S(\d+)$/);

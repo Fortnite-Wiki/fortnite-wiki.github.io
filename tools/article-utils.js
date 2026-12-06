@@ -48,6 +48,9 @@ function getBattlePassTemplate(settings, free = false) {
     if (seasonKey === 'TH' || seasonKey === 'C2R') {
         return `{{BattlePass${seasonKey}${freeFlag}}}`;
     }
+    if (/^IS\d+$/.test(seasonKey)) {
+        return `{{BattlePass|${seasonKey}${freeFlag}}}`;
+    }
     const miniSeasonFlag = settings.isMiniSeason ? '/MiniSeason' : '';
     return `{{BattlePass${miniSeasonFlag}|${settings.bpChapter}|${settings.bpSeasonNum}${freeFlag}}}`;
 }
@@ -83,7 +86,8 @@ function getPassPurchaseTemplate(settings) {
 
 function getBattlePassSeasonLink(settings) {
     const seasonKey = getBattlePassSeasonKey(settings);
-    if (seasonKey === 'IS1') return '[[Infinite: Season 1]]';
+    const infiniteSeasonMatch = seasonKey.match(/^IS(\d+)$/);
+    if (infiniteSeasonMatch) return `[[Infinite: Season ${infiniteSeasonMatch[1]}]]`;
     if (seasonKey === 'TH') return '[[Treasure Hunters]]';
     if (seasonKey === 'C2R') return '[[Chapter 2 Remix]]';
     const miniSeasonFlag = settings.isMiniSeason ? 'Mini ' : '';

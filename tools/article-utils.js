@@ -45,6 +45,10 @@ function getBattlePassSeasonKey(settings) {
 function getBattlePassTemplate(settings, free = false) {
     const seasonKey = getBattlePassSeasonKey(settings);
     const freeFlag = free ? '|Free' : '';
+    const infiniteSeasonMatch = seasonKey.match(/^IS(\d+)$/);
+    if (infiniteSeasonMatch) {
+        return `{{BattlePassINF|${infiniteSeasonMatch[1]}${freeFlag}}}`;
+    }
     if (seasonKey === 'TH' || seasonKey === 'C2R') {
         return `{{BattlePass${seasonKey}${freeFlag}}}`;
     }

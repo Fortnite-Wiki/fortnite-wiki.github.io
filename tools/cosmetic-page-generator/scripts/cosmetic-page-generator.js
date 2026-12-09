@@ -728,7 +728,8 @@ const VARIANT_OPTION_FIELDS = [
 	"GenericTagOptions",
 	"GenericPropertyOptions",
 	"AdditivePoseOptions",
-	"MorphTargetOptions"
+	"MorphTargetOptions",
+	"ParameterOptions"
 ]
 
 function chunkList(lst, size) {
@@ -817,6 +818,7 @@ async function generateStyleSection(data, name, cosmeticType, isFestivalCosmetic
 	const filenameTagMap = {}; // image filename -> { channelTag, nameTag }
 	const optionTagsMap = {}; // `${channel},${variant}` -> { channelTag, nameTag }
 	const variantMatchesMain = {}; // `${channel},${variant}` -> true when variant's preview image equals main icon
+	let hasSpriteVariants = false;
 
 	for (const variant of data) {
 		if (typeof variant !== 'object' || !variant.Properties) {
@@ -1039,7 +1041,10 @@ async function generateStyleSection(data, name, cosmeticType, isFestivalCosmetic
 			}
 
 			if (previewImage !== "" && previewImage !== mainIcon.large && previewImage !== mainIcon.icon) {
-				if (props.VariantChannelTag?.TagName.startsWith("Cosmetics.Variant.Channel.Vehicle.Painted")) {
+				if (previewImage.startsWith("/BRCosmetics/UI/Foundation/Textures/Icons/Sprites/")) {
+					hasSpriteVariants = true;
+					imageFilename = variantName.replace(` ${name}`, "") + " - Item - Fortnite.png";
+				} else if (props.VariantChannelTag?.TagName.startsWith("Cosmetics.Variant.Channel.Vehicle.Painted")) {
 					imageFilename = variantName == "None" ? "X - Outfit - Fortnite.png" : `${variantName} - Painted Style - Rocket Racing.png`;
 				} else {
 					const chIsStyle = channelName === "Style";
@@ -1250,10 +1255,10 @@ async function generateStyleSection(data, name, cosmeticType, isFestivalCosmetic
 		styleSectionBody = buildTable(immutableEntries, 'New Style Header', 'new-style', 'Sidekick Style', false, false, 'radius-50');
 	} else {
 		// Only normal channels
-		if (cosmeticType == "Car Body" || cosmeticType == "Decal") {
+		if (cosmeticType == "Car Body" || cosmeticType == "Decal" || hasSpriteVariants) {
 			styleSectionBody = "{{Scrollbox Clear|BoxHeight=700|Content=\n";
 			styleSectionBody += "<center>\n";
-			styleSectionBody += buildTable(normalEntries, 'Style Header', '', 'Style Background', true, true);
+			styleSectionBody += buildTable(normalEntries, 'Style Header', hasSpriteVariants ? 'style-text' : '', 'Style Background', true, !hasSpriteVariants);
 			styleSectionBody += "\n</center>";
 			styleSectionBody += "\n}}";
 		} else {

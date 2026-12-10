@@ -52,9 +52,6 @@ function getBattlePassTemplate(settings, free = false) {
     if (seasonKey === 'TH' || seasonKey === 'C2R') {
         return `{{BattlePass${seasonKey}${freeFlag}}}`;
     }
-    if (/^IS\d+$/.test(seasonKey)) {
-        return `{{BattlePass|${seasonKey}${freeFlag}}}`;
-    }
     const miniSeasonFlag = settings.isMiniSeason ? '/MiniSeason' : '';
     return `{{BattlePass${miniSeasonFlag}|${settings.bpChapter}|${settings.bpSeasonNum}${freeFlag}}}`;
 }

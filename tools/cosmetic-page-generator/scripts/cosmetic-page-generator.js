@@ -2074,10 +2074,10 @@ async function generateCosmeticPage(data, allData, settings, entryMeta) {
 		
 		if (hasLegoStyleFlag) {
 			const hasLegoFeaturedRender = await hasLegoFeatured(entryMeta);
-			if (!hasLegoFeaturedRender) {
-			out.push(`{{LEGO Style|${name}|featured=n}}`);
+			if (settings.isUnreleased || !hasLegoFeaturedRender) {
+				out.push(`{{LEGO Style|${name}|featured=n}}`);
 			} else {
-			out.push(`{{LEGO Style|${name}}}`);
+				out.push(`{{LEGO Style|${name}}}`);
 			}
 		}
 		

@@ -975,6 +975,22 @@ COMPANION_COLORS_AND_MATERIALS_DIRS = [
     os.path.join(BASE_DIR, r"Plugins\GameFeatures\CosmeticCompanions\Content\Assets\Quadruped"),
     os.path.join(BASE_DIR, r"Plugins\GameFeatures\CosmeticCompanions\Content\Assets\Other")
 ]
+# Folder names Epic uses for the same thing. Anything listed here is normalized
+# to the canonical name ("MaterialParameterSets" / "ColorSwatches") on output.
+COMPANION_MPS_FOLDER_VARIANTS = {
+    "MPS",
+    "MaterialParameters",
+    "MaterialParamaterSets",
+    "MaterialParamSets",
+    "MaterialParamSet",
+    "MaterialParametrs",
+    "MaterialParamSettings",
+    "MaterialParametrSets",
+}
+COMPANION_CS_FOLDER_VARIANTS = {
+    "ColorSwatch",
+}
+
 def move_and_compress_companion_colors_and_materials(src_dirs):
     count = 0
     keep = set()
@@ -995,8 +1011,11 @@ def move_and_compress_companion_colors_and_materials(src_dirs):
         for root, dirs, files in os.walk(src_root):
             folder_name = os.path.basename(root)
             # treat Epic's mistakes as MaterialParameterSets
-            if folder_name == "MPS" or folder_name == "MaterialParameters" or folder_name == "MaterialParamaterSets" or folder_name == "MaterialParamSets" or folder_name == "MaterialParamSet" or folder_name == "MaterialParametrs" or folder_name == "MaterialParamSettings" or folder_name == "MaterialParametrSets":
+            if folder_name in COMPANION_MPS_FOLDER_VARIANTS:
                 folder_name = "MaterialParameterSets"
+            # same for ColorSwatches variants (e.g. singular "ColorSwatch")
+            elif folder_name in COMPANION_CS_FOLDER_VARIANTS:
+                folder_name = "ColorSwatches"
 
             if folder_name not in ("ColorSwatches", "MaterialParameterSets"):
                 direct_mps_files = [file for file in files if file.endswith(".json") and file.startswith("MPS_")]

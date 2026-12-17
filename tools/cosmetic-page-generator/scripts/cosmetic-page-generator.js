@@ -751,6 +751,8 @@ const COMPANION_MATERIAL_PARAMETER_FOLDER_NAMES = new Set([
 	'MaterialParameters',
 	'MPS',
 	'ColorSwatches',
+	'ColorSwatch',
+	'MaterialParamSet',
 	'MaterialParamSets',
 	'MaterialParametrs',
 	'MaterialParamSettings',
@@ -857,8 +859,8 @@ async function generateStyleSection(data, name, cosmeticType, isFestivalCosmetic
 				DATA_BASE_PATH +
 				fallbackColorSwatchPath
 					.replace('/VehicleCosmetics/Mutable/Bodies/', 'cosmetics/Racing/Bodies/')
-					.replace(/CosmeticCompanions\/Assets\/(?:Quadruped|Biped|Other)\/([^/]*)\/ColorSwatches\//, 'cosmetics/Companions/ColorSwatches/$1/')
-					.replace(/CosmeticCompanions\/Assets\/(?:Quadruped|Biped|Other)\/([^\/]*)\/(?:MaterialParameterSets|MaterialParamaterSets|MaterialParameters|MPS|MaterialParamSets|MaterialParametrs|MaterialParamSettings|MaterialParametrSets)\//, 'cosmetics/Companions/MaterialParameterSets/$1/') // fallback fix
+					.replace(/CosmeticCompanions\/Assets\/(?:Quadruped|Biped|Other)\/([^/]*)\/ColorSwatches?\//, 'cosmetics/Companions/ColorSwatches/$1/')
+					.replace(/CosmeticCompanions\/Assets\/(?:Quadruped|Biped|Other)\/([^\/]*)\/(?:MaterialParameterSets|MaterialParamaterSets|MaterialParameters|MPS|MaterialParamSet|MaterialParamSets|MaterialParametrs|MaterialParamSettings|MaterialParametrSets)\//, 'cosmetics/Companions/MaterialParameterSets/$1/') // fallback fix
 					.replace(/(?:Game|BRCosmetics)\/Characters\/CharacterColorSwatches\/(?:Misc)\//, 'cosmetics/Characters/ColorSwatches/')
 				+ '.json';
 

@@ -78,7 +78,14 @@ export const SERIES_CONVERSION = {
 	"Series_Chrysler": "Chrysler Series",
 	"Series_Hyundai": "Hyundai Series",
 	"Series_Maserati": "Maserati Series",
-	"GoldenSeries": "Golden Series"
+	"GoldenSeries": "Golden Series",
+	"Series_BandProposal": "CMC Series",
+	"Series_CarbonLily": "Hoshino Series",
+	"Series_DiamondMustard": "EMK Series",
+	"Series_GrainyFrog": "Auclair Series",
+	"Series_MirrorLeaf": "RPM Series",
+	"Series_RainyHonor": "Advancia Series",
+	"Series_TidySky": "Monument Series",
 };
 
 export const characterBundlePattern = /^DA_(?:(?:Character|CID)_(.+)|(.+)_(?:Character|CID))$/;

@@ -99,20 +99,55 @@ def _preserve_text(data, previous):
     return changed
 
 
+RARITY_SERIES_FIELDS = {"Rarity", "Series"}
+
+
+def _json_key(value):
+    return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+
+
+def _without_rarity_series(value):
+    """Build a stable identity for DataList entries, ignoring fields being reported."""
+    if isinstance(value, dict):
+        return {key: _without_rarity_series(child)
+                for key, child in value.items() if key not in RARITY_SERIES_FIELDS}
+    if isinstance(value, list):
+        return [_without_rarity_series(child) for child in value]
+    return value
+
+
+def _report_special_field(report, path, before, after):
+    """Report rarity and series values, including object-valued Series fields."""
+    field = path.rsplit(" > ", 1)[-1]
+    if field not in RARITY_SERIES_FIELDS or before == after:
+        return False
+    action = "Added" if before is None else "Removed" if after is None else "Changed"
+    report.write(f"  {action} {field}:\n")
+    report.write(f"    Before: {json.dumps(before, ensure_ascii=False, sort_keys=True)}\n")
+    report.write(f"    After:  {json.dumps(after, ensure_ascii=False, sort_keys=True)}\n")
+    return True
+
+
 def _write_json_changes(report, before, after, path="", set_names=None, skip_blank=False):
     if isinstance(before, dict) and isinstance(after, dict):
         for key in sorted(before.keys() | after.keys()):
             if key == "GeneratedTagsIndexes":
                 continue
             child = f"{path} > {key}" if path else str(key)
-            if key in before and key in after:
-                if before[key] == after[key]:
-                    continue
-                _write_json_changes(report, before[key], after[key], child, set_names, skip_blank)
+            old_exists, new_exists = key in before, key in after
+            old_value = before.get(key)
+            new_value = after.get(key)
+            if key in RARITY_SERIES_FIELDS:
+                _report_special_field(report, child, old_value if old_exists else None,
+                                      new_value if new_exists else None)
+                continue
+            if old_exists and new_exists:
+                if old_value != new_value:
+                    _write_json_changes(report, old_value, new_value, child, set_names, skip_blank)
             else:
-                value = before[key] if key in before else after[key]
+                value = old_value if old_exists else new_value
                 empty = {} if isinstance(value, dict) else [] if isinstance(value, list) else None
-                if key in before:
+                if old_exists:
                     _write_json_changes(report, value, empty, child, set_names, skip_blank)
                 else:
                     _write_json_changes(report, empty, value, child, set_names, skip_blank)
@@ -126,6 +161,28 @@ def _write_json_changes(report, before, after, path="", set_names=None, skip_bla
             for set_id in sorted(new_sets - old_sets):
                 name = set_names[1].get(set_id, set_id) if set_names else set_id
                 report.write(f"  Added set: {json.dumps(name, ensure_ascii=False)}\n")
+        elif path.endswith(" > DataList"):
+            # DataList order can change between exports. Match entries by their
+            # non-rarity/non-series content before comparing the fields of interest.
+            old_groups = {}
+            new_groups = {}
+            for item in before:
+                old_groups.setdefault(_json_key(_without_rarity_series(item)), []).append(item)
+            for item in after:
+                new_groups.setdefault(_json_key(_without_rarity_series(item)), []).append(item)
+            for identity in sorted(old_groups.keys() | new_groups.keys()):
+                old_items = old_groups.get(identity, [])
+                new_items = new_groups.get(identity, [])
+                # Stable ordering makes duplicate identities deterministic.
+                old_items.sort(key=lambda item: _json_key({k: v for k, v in item.items()
+                                                           if k in RARITY_SERIES_FIELDS}) if isinstance(item, dict) else _json_key(item))
+                new_items.sort(key=lambda item: _json_key({k: v for k, v in item.items()
+                                                           if k in RARITY_SERIES_FIELDS}) if isinstance(item, dict) else _json_key(item))
+                for index in range(max(len(old_items), len(new_items))):
+                    child = f"{path} > entry {index + 1}"
+                    old_item = old_items[index] if index < len(old_items) else {}
+                    new_item = new_items[index] if index < len(new_items) else {}
+                    _write_json_changes(report, old_item, new_item, child, set_names, skip_blank)
         else:
             for index in range(max(len(before), len(after))):
                 child = f"{path} > item {index + 1}" if path else f"item {index + 1}"
@@ -141,7 +198,11 @@ def _write_json_changes(report, before, after, path="", set_names=None, skip_bla
                 elif before[index] != after[index]:
                     _write_json_changes(report, before[index], after[index], child, set_names, skip_blank)
     else:
-        if (path.rsplit(" > ", 1)[-1] not in TEXT_FIELDS or "UnlockRequirements" in path
+        field = path.rsplit(" > ", 1)[-1]
+        if field in RARITY_SERIES_FIELDS:
+            _report_special_field(report, path, before, after)
+            return
+        if (field not in TEXT_FIELDS or "UnlockRequirements" in path
                 or (skip_blank and (_is_blank(before) or _is_blank(after)))):
             return
         if not any(isinstance(value, str) and value for value in (before, after)):

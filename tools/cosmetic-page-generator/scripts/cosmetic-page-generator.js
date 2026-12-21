@@ -1339,7 +1339,7 @@ async function generateStyleSection(data, name, cosmeticType, isFestivalCosmetic
 
 		if (paintedEntries.length > 0) {
 			if (styleSectionBody) styleSectionBody += "\n";
-			styleSectionBody += buildTable(paintedEntries, 'Style Header', 'style-text', 'Style Background', true);
+			styleSectionBody += buildTable(paintedEntries, 'Style Header', 'style-text', 'Style Background');
 		}
 	}
 

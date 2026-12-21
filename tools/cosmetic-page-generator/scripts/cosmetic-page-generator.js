@@ -733,6 +733,12 @@ const VARIANT_OPTION_FIELDS = [
 	"ParameterOptions"
 ]
 
+const VEHICLE_MANUFACTURER_COLOR_TEMPLATES = {
+    CS_Manufacturer_Chevrolet: "VehicleColorsChevrolet120",
+    CS_Manufacturer_Nissan: "VehicleColorsNissan120",
+    CS_Manufacturer_Rivian: "VehicleColorsRivian120",
+};
+
 function chunkList(lst, size) {
 	return Array.from({ length: Math.ceil(lst.length / size) }, (_, i) => lst.slice(i * size, i * size + size));
 }
@@ -816,6 +822,7 @@ async function generateStyleSection(data, name, cosmeticType, isFestivalCosmetic
 	const immutableChannels = new Set();
 	const paintedChannels = new Set();
 	let vehicleBodyColorTemplateName = null;
+	let vehicleManufacturerColorTemplateName = null;
 	const styleImages = {};
 	const colorHexMap = {};
 	const colorDisplayNameMap = {};
@@ -852,7 +859,25 @@ async function generateStyleSection(data, name, cosmeticType, isFestivalCosmetic
 			continue;
 		}
 
-		if (variant.Type == "FortCosmeticRichColorVariant") {
+		if (variant.Type === "FortCosmeticSeriesRichColorDisplayVariant" && cosmeticType === "Car Body") {
+    		const swatchAssetPath = props.InlineVariant?.RichColorVar?.ColorSwatchForChoices?.AssetPathName || "";
+
+    		const swatchAssetName = swatchAssetPath.split("/").pop()?.split(".")[0] || "";
+
+    		const manufacturerTemplate = VEHICLE_MANUFACTURER_COLOR_TEMPLATES[swatchAssetName];
+
+    		if (manufacturerTemplate) {
+    			const bodyColorName = localizedChannelName
+        		.replace(/\s+Body Color\s*$/i, '')
+        		.trim();
+
+    			vehicleManufacturerColorTemplateName = `${manufacturerTemplate}|${bodyColorName}`;
+			}
+
+    		continue;
+		}
+
+		if (variant.Type == "FortCosmeticRichColorVariant" || variant.Type == "FortCosmeticSeriesRichColorVariant") {
 			const richColorVar = props.InlineVariant?.RichColorVar;
 			if (!richColorVar) continue;
 
@@ -1131,14 +1156,18 @@ async function generateStyleSection(data, name, cosmeticType, isFestivalCosmetic
 
 	// A vehicle body color template is itself selectable-style content, even when
 	// the body has no additional variant channels (for example, CarBody_Bullet).
-	if (variantChannels.size === 0 && !vehicleBodyColorTemplateName) {
+	if (variantChannels.size === 0 && !vehicleBodyColorTemplateName && !vehicleManufacturerColorTemplateName) {
 		return ["", null, {}, filenameTagMap, variantMatchesMain];
 	}
 
 	// Don't generate a regular style section if all style images are the default
 	// empty image. Do not suppress the vehicle color template when it is present.
 	const nonEmptyStyleImages = Object.values(styleImages).filter(v => typeof v === 'string' && v.length > 0);
-	if (!vehicleBodyColorTemplateName && nonEmptyStyleImages.length > 0 && nonEmptyStyleImages.every(v => v === "Empty (v31.40) - Icon - Fortnite.png")) {
+	if (
+    !vehicleBodyColorTemplateName &&
+    !vehicleManufacturerColorTemplateName &&
+    nonEmptyStyleImages.length > 0 &&
+    nonEmptyStyleImages.every(v => v === "Empty (v31.40) - Icon - Fortnite.png")) {
 		return ["", null, {}, filenameTagMap, variantMatchesMain];
 	}
 
@@ -1264,12 +1293,13 @@ async function generateStyleSection(data, name, cosmeticType, isFestivalCosmetic
 	normalEntries.sort((a, b) => channelWeight(a[0]) - channelWeight(b[0]));
 
 	let styleSectionBody = "";
+	const selectedVehicleColorTemplateName = vehicleManufacturerColorTemplateName || vehicleBodyColorTemplateName;
 	// Vehicle primary body colors always use the shared wiki color template.
 	// The scrollbox encloses all related content; neither the template nor painted
 	// style tables need an extra centering wrapper.
-	if (vehicleBodyColorTemplateName) {
+	if (selectedVehicleColorTemplateName) {
 		styleSectionBody = "{{Scrollbox Clear|BoxHeight=700|Content=\n";
-		styleSectionBody += `{{${vehicleBodyColorTemplateName}}}\n`;
+		styleSectionBody += `{{${selectedVehicleColorTemplateName}}}\n`;
 		if (immutableEntries.length > 0) {
 			styleSectionBody += "\n" + buildTable(immutableEntries, 'New Style Header', 'new-style', 'Sidekick Style', false, false, 'radius-50') + "\n";
 		}

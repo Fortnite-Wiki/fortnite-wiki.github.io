@@ -562,7 +562,12 @@ async function loadCosmeticStyleGroups(asset) {
 		return [];
 	}
 
-	const styleGroups = await Promise.all(variantRefs
+	const filteredVariantRefs = variantRefs.filter((variantRef) => {
+	const variant = findVariantObject(data, variantRef);
+	return variant?.Type !== 'FortCosmeticSeriesRichColorDisplayVariant';
+	});
+
+	const styleGroups = await Promise.all(filteredVariantRefs
 		.map(async (variantRef, channelIndex) => {
 			const variant = findVariantObject(data, variantRef);
 			const props = variant?.Properties || {};
@@ -753,6 +758,8 @@ function localizedText(value) {
 	return value.LocalizedString || value.SourceString || value.CultureInvariantString || '';
 }
 
+
+
 async function getVariantOptionInfo(props) {
 	const optionField = VARIANT_OPTION_FIELDS.find((field) => Array.isArray(props[field]) && props[field].length > 0);
 	if (optionField) {
@@ -770,11 +777,63 @@ async function getVariantOptionInfo(props) {
 
 	if (Array.isArray(props.BakedSwatchColors) && props.BakedSwatchColors.length > 0) {
 		const namedSwatches = await loadColorSwatchChoices(props);
+
+		// Load additional manufacturer color names.
+		let manufacturerSwatches = [];
+
+		const manufacturerFiles = [
+			'CS_Manufacturer_Rivian',
+			'CS_Manufacturer_Chevrolet',
+			'CS_Manufacturer_Nissan',
+		];
+
+		for (const manufacturerFile of manufacturerFiles) {
+			try {
+				const manufacturerData = await loadGzJson(
+					`${DATA_BASE_PATH}cosmetics/Racing/Series/${manufacturerFile}.json`
+				);
+
+				const manufacturerEntry = Array.isArray(manufacturerData)
+					? manufacturerData.find((item) => item?.Name === manufacturerFile) || manufacturerData[0]
+					: null;
+
+				const colorPairs = manufacturerEntry?.Properties?.ColorPairs || [];
+
+				manufacturerSwatches.push(...colorPairs.map((pair) => {
+					const displayName = pair?.ColorDisplayName || {};
+
+					const name = [
+						displayName.CultureInvariantString,
+						displayName.LocalizedString,
+						displayName.SourceString,
+						pair?.ColorName,
+					].find((value) =>
+						typeof value === 'string'
+						&& value.trim()
+						&& value.trim().toLowerCase() !== 'none'
+					) || '';
+
+					return {
+						name,
+						hex: pair?.ColorValue?.Hex || '',
+					};
+				}));
+			} catch (error) {
+				console.warn(`Could not load ${manufacturerFile}:`, error);
+			}
+		}
+
+		// Keep standard colors first, followed by manufacturer color names.
+		const allNamedSwatches = [
+			...namedSwatches,
+			...manufacturerSwatches,
+		];
+
 		return {
 			source: 'BakedSwatchColors',
 			options: props.BakedSwatchColors.map((swatch, optionIndex) => ({
 				value: optionIndex,
-				name: colorSwatchChoiceName(swatch, namedSwatches, optionIndex),
+				name: colorSwatchChoiceName(swatch, allNamedSwatches, optionIndex),
 			})),
 		};
 	}
@@ -808,6 +867,7 @@ async function getVariantOptionInfo(props) {
 		}],
 	};
 }
+
 
 function variantOptionName(option, optionIndex) {
 	return localizedText(option?.VariantName) ||
@@ -853,6 +913,7 @@ async function loadMaterialParameterSetChoices(props) {
 	return [];
 }
 
+
 async function loadColorSwatchChoices(props) {
 	const ref = props.InlineVariant?.RichColorVar?.ColorSwatchForChoices;
 	if (!ref?.AssetPathName) return [];
@@ -868,7 +929,9 @@ async function loadColorSwatchChoices(props) {
 			if (!Array.isArray(colorPairs)) continue;
 
 			return colorPairs.map((pair) => ({
-				name: localizedText(pair?.ColorDisplayName) || pair?.ColorName || (pair?.ColorValue?.Hex ? `#${pair.ColorValue.Hex}` : ''),
+				name: pair?.ColorDisplayName?.CultureInvariantString
+					|| pair?.ColorName
+					|| (pair?.ColorValue?.Hex ? `#${pair.ColorValue.Hex}` : ''),
 				hex: pair?.ColorValue?.Hex || '',
 			}));
 		} catch {
@@ -878,6 +941,7 @@ async function loadColorSwatchChoices(props) {
 
 	return [];
 }
+
 
 const COMPANION_MATERIAL_PARAMETER_FOLDER_NAMES = new Set([
 	'MaterialParameterSets',
@@ -921,6 +985,16 @@ function directCompanionMaterialParameterSetDataPaths(parts) {
 
 function colorSwatchDataPaths(assetPathName) {
 	const [objectPath] = String(assetPathName).split('.');
+	const vehicleMutableMatch = objectPath.match(
+    /^\/?VehicleCosmetics\/Mutable\/(.+)$/i
+	);
+
+	if (vehicleMutableMatch) {
+    	return [
+        	`${DATA_BASE_PATH}cosmetics/Racing/${vehicleMutableMatch[1]}.json`
+    	];
+	}
+
 	const parts = objectPath.split('/').filter(Boolean);
 	const fileName = parts[parts.length - 1];
 	if (!fileName) return [];
@@ -954,10 +1028,25 @@ function directCompanionColorSwatchDataPaths(parts) {
 	]);
 }
 
+
 function colorSwatchChoiceName(swatch, namedSwatches, optionIndex) {
 	const swatchHex = swatch?.Hex || '';
-	const hexMatch = namedSwatches.find((choice) => choice.hex && choice.hex.toLowerCase() === swatchHex.toLowerCase());
-	return namedSwatches[optionIndex]?.name || hexMatch?.name || (swatchHex ? `#${swatchHex}` : `Color ${optionIndex}`);
+	const hexMatch = namedSwatches.find((choice) =>
+		choice.hex && swatchHex &&
+		choice.hex.toLowerCase() === swatchHex.toLowerCase()
+	);
+
+	const matchedName = hexMatch?.name;
+	if (matchedName && matchedName.trim().toLowerCase() !== 'none') {
+		return matchedName;
+	}
+
+	const indexedName = namedSwatches[optionIndex]?.name;
+	if (indexedName && indexedName.trim().toLowerCase() !== 'none') {
+		return indexedName;
+	}
+
+	return swatchHex ? `#${swatchHex}` : `Color ${optionIndex}`;
 }
 
 function isUnsupportedCosmoStyleGroup(group) {

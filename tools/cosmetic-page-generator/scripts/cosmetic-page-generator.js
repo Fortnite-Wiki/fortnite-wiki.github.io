@@ -1333,7 +1333,14 @@ async function generateStyleSection(data, name, cosmeticType, isFestivalCosmetic
 		}
 		styleSectionBody += "\n}}";
 	} else {
-		styleSectionBody = buildTable(normalEntries, 'Style Header', 'style-text', 'Style Background');
+		if (normalEntries.length > 0) {
+			styleSectionBody = buildTable(normalEntries, 'Style Header', 'style-text', 'Style Background');
+		}
+
+		if (paintedEntries.length > 0) {
+			if (styleSectionBody) styleSectionBody += "\n";
+			styleSectionBody += buildTable(paintedEntries, 'Style Header', 'style-text', 'Style Background', true);
+		}
 	}
 
 	let featured = null;

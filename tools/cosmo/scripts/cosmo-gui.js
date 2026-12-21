@@ -14,6 +14,7 @@ const PERMUTATION_SCAN_TIMEOUT_MS = 15000;
 const ZIP_DOWNLOAD_TIMEOUT_MS = 10000;
 const MIN_DAV2_SEASON = 19;
 const RANKED_STYLE_NAMES = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Elite', 'Champion', 'Unreal'];
+const CAR_FILENAME_VERSION_LABEL = 'v44.10';
 
 const RELEASES = [
 	{
@@ -205,9 +206,11 @@ const ZIP_ASSET_TYPE_LABELS = [
 	[/^sparks_keytar_/i, 'Keytar'],
 	[/^sparks_mic_/i, 'Microphone'],
 	[/^sparksaura_/i, 'Aura'],
-	[/^carbody_/i, 'Car Body'],
-	[/^carskin_/i, 'Decal'],
-	[/^wheel_/i, 'Wheels'],
+	[/^(carbody_|body_|id_body_)/i, 'Car Body'],
+	[/^(carskin_|id_skin_)/i, 'Decal'],
+	[/^(wheel_|id_wheel_)/i, 'Wheels'],
+	[/^(id_booster_|booster_)/i, 'Boost'],
+	[/^(id_drifttrail_|drifttrail_)/i, 'Trail'],
 ];
 
 const ZIP_DATA_PATH_TYPE_LABELS = [
@@ -436,6 +439,7 @@ function updateAssetSuggestions() {
 	selectedAsset = null;
 	applyAssetMode();
 	updateDav2Hint();
+	updateV4410CarFilenameToggle();
 	clearDetectedStyles('Select an asset to load options, or generate a custom ID without detected styles.');
 	elements.assetSuggestions.innerHTML = '';
 	if (!input) return;
@@ -479,7 +483,23 @@ async function selectAsset(asset) {
 	elements.assetSuggestions.innerHTML = '';
 	applyAssetMode(asset);
 	updateDav2Hint();
+	updateV4410CarFilenameToggle();
 	await loadDetectedStyles();
+}
+
+function isCurrentAssetRacingCosmetic() {
+	if (selectedAsset?.kind === 'Bundle' || elements.assetKind?.value === 'Bundle') return false;
+
+	const dataPath = selectedAsset?.dataPath || elements.assetDataPath?.value || '';
+	if (/^Racing\/(Bodies|Skins|Wheels|DriftTrails?|Boosters)\//i.test(dataPath)) return true;
+
+	const assetId = getAssetBaseId(getEnteredAssetId() || selectedAsset?.id || '');
+	return /^(carbody_|body_|id_body_|carskin_|id_skin_|wheel_|id_wheel_|id_booster_|booster_|id_drifttrail_|drifttrail_)/i.test(assetId);
+}
+
+function updateV4410CarFilenameToggle() {
+	if (!elements.v4410CarFilenamesLabel) return;
+	elements.v4410CarFilenamesLabel.hidden = !isCurrentAssetRacingCosmetic();
 }
 
 function applyAssetMode(asset = selectedAsset) {
@@ -1542,14 +1562,14 @@ function getCurrentAssetId() {
 	return elements.assetId?.value.trim() || selectedAsset?.id || elements.assetDisplay?.value.trim() || '';
 }
 
-function buildPath(assetId, imageType, styleArray, version, dav2Id = '', assetTypeOverride = '') {
+function buildPath(assetId, imageType, styleArray, version, dav2Id = '', assetTypeOverride = '', preserveIdCase = false) {
 	let [assetType, normalizedId] = getAssetType(assetId, imageType, dav2Id);
 	if (assetTypeOverride) assetType = assetTypeOverride;
 
 	if (normalizedId.includes('[')) {
 		const [base, suffix] = normalizedId.split('[', 2);
-		normalizedId = `${base.toLowerCase()}[${suffix}`;
-	} else {
+		normalizedId = `${preserveIdCase ? base : base.toLowerCase()}[${suffix}`;
+	} else if (!preserveIdCase) {
 		normalizedId = normalizedId.toLowerCase();
 	}
 
@@ -1558,10 +1578,44 @@ function buildPath(assetId, imageType, styleArray, version, dav2Id = '', assetTy
 	return path;
 }
 
-function buildCandidatePaths(assetId, imageType, styleArray, version, dav2Id = '') {
-	const paths = [buildPath(assetId, imageType, styleArray, version, dav2Id)];
-	const fallbackTypes = getCosmoAssetTypeFallbacks(assetId, imageType);
+function getStoreImageDisplayAssetIdCandidates(assetId, dav2Id = '') {
+	const rawId = String(
+		dav2Id || getPrimaryDisplayAssetId(assetId) || (/^dav2_/i.test(assetId) ? assetId : `DAv2_${assetId}`)
+	).trim();
+	if (!rawId) return [];
 
+	// The cosmetic data index and the live Item Shop catalog do not always use
+	// the same casing. NewDisplayAssetPath commonly uses `DAv2_` followed by
+	// the fully lower-case item name (for example DAv2_pickaxe_islanddepth),
+	// while the index can expose DAv2_Pickaxe_IslandDepth.
+	const itemName = rawId.replace(/^dav2_/i, '');
+	const catalogId = `DAv2_${itemName.toLowerCase()}`;
+
+	return uniqueStrings([
+		catalogId,
+		rawId,
+		rawId.toLowerCase(),
+	]);
+}
+
+function buildCandidatePaths(assetId, imageType, styleArray, version, dav2Id = '') {
+	const paths = [];
+
+	if (imageType === 'store_image') {
+		// Try the live catalog's NewDisplayAssetPath spelling first, then the
+		// index spelling and fully lower-case spelling. Cosmo URL tokens are
+		// calculated from the exact path, so each capitalization needs its own
+		// candidate URL.
+		for (const storeId of getStoreImageDisplayAssetIdCandidates(assetId, dav2Id)) {
+			const path = buildPath(assetId, imageType, styleArray, version, storeId, '', true);
+			if (!paths.includes(path)) paths.push(path);
+		}
+	}
+
+	const normalizedPath = buildPath(assetId, imageType, styleArray, version, dav2Id);
+	if (!paths.includes(normalizedPath)) paths.push(normalizedPath);
+
+	const fallbackTypes = getCosmoAssetTypeFallbacks(assetId, imageType);
 	for (const assetType of fallbackTypes) {
 		const path = buildPath(assetId, imageType, styleArray, version, dav2Id, assetType);
 		if (!paths.includes(path)) paths.push(path);
@@ -2712,12 +2766,25 @@ function getImageDownloadFileName(image, contextImages = [image]) {
 		return getStoreImageDownloadFileName(image);
 	}
 
+	if (
+		elements.v4410CarFilenames?.checked &&
+		image.imageType === 'locker_preview_image' &&
+		isRacingCosmeticImage(image)
+	) {
+		const cosmeticName = getZipCosmeticName(image);
+		const imageDescriptor = getZipImageDescriptor(image, contextImages);
+		const assetType = getZipAssetTypeLabel(image);
+		const game = getZipGameLabel(image);
+		return sanitizeFileName(`${cosmeticName} (${CAR_FILENAME_VERSION_LABEL} - ${imageDescriptor}) - ${assetType} - ${game}.png`);
+	}
+
 	const cosmeticName = getZipCosmeticName(image);
 	const imageDescriptor = getZipImageDescriptor(image, contextImages);
 	const assetType = getZipAssetTypeLabel(image);
 	const game = getZipGameLabel(image);
 	return sanitizeFileName(`${cosmeticName} (${imageDescriptor}) - ${assetType} - ${game}.png`);
 }
+
 
 function getStoreImageDownloadFileName(image) {
 	const cosmeticName = getZipCosmeticName(image);
@@ -3552,6 +3619,8 @@ function cacheElements() {
 		latestPermutationHits: document.getElementById('latest-permutation-hits'),
 		galleryOutput: document.getElementById('gallery-output'),
 		copyGalleryOutput: document.getElementById('copy-gallery-output'),
+		v4410CarFilenamesLabel: document.getElementById('v4410-car-filenames-label'),
+		v4410CarFilenames: document.getElementById('v4410-car-filenames'),
 		nestedTabberOutput: document.getElementById('nested-tabber-output'),
 		fullGalleryOutput: document.getElementById('full-gallery-output'),
 		detectedStyleBox: document.getElementById('detected-style-box'),
@@ -3628,6 +3697,7 @@ function setupEvents() {
 	elements.selectAllImages.addEventListener('click', selectAllImages);
 	elements.downloadSelectedZip.addEventListener('click', downloadSelectedZip);
 	elements.copyGalleryOutput.addEventListener('click', copyGalleryOutput);
+	elements.v4410CarFilenames.addEventListener('change', updateGalleryOutput);
 	elements.nestedTabberOutput.addEventListener('change', updateGalleryOutput);
 	elements.fullGalleryOutput.addEventListener('change', updateGalleryOutput);
 
@@ -3743,6 +3813,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 	}
 	updateStyleSourceUI();
 	updateDav2Hint();
+	updateV4410CarFilenameToggle();
 
 	try {
 		showStatus('Loading data...', 'loading');

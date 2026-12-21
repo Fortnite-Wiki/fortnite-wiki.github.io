@@ -814,6 +814,8 @@ function directCompanionColorSwatchDataPaths(parts) {
 async function generateStyleSection(data, name, cosmeticType, isFestivalCosmetic, instrumentType, mainIcon, outputFeatured, numBRDav2Assets, channelIconMap) {
 	const variantChannels = new Map();
 	const immutableChannels = new Set();
+	const paintedChannels = new Set();
+	let vehicleBodyColorTemplateName = null;
 	const styleImages = {};
 	const colorHexMap = {};
 	const colorDisplayNameMap = {};
@@ -828,9 +830,9 @@ async function generateStyleSection(data, name, cosmeticType, isFestivalCosmetic
 			continue;
 		}
 		const props = variant.Properties;
-		const rawChannelName = props.VariantChannelName?.LocalizedString.trim() || "";
-		let channelName = (rawChannelName == rawChannelName.toUpperCase()) ? forceTitleCase(rawChannelName) :
-			((/[a-z]/.test(rawChannelName.slice(1))) && (/[A-Z]/.test(rawChannelName.slice(1)))) ? rawChannelName : forceTitleCase(rawChannelName);
+		const localizedChannelName = props.VariantChannelName?.LocalizedString?.trim() || "";
+		let channelName = (localizedChannelName == localizedChannelName.toUpperCase()) ? forceTitleCase(localizedChannelName) :
+			((/[a-z]/.test(localizedChannelName.slice(1))) && (/[A-Z]/.test(localizedChannelName.slice(1)))) ? localizedChannelName : forceTitleCase(localizedChannelName);
 		if (!channelName && data.length > 1) {
 			console.log("Skipping variant with no channel name:", variant);
 			continue;
@@ -854,7 +856,16 @@ async function generateStyleSection(data, name, cosmeticType, isFestivalCosmetic
 			const richColorVar = props.InlineVariant?.RichColorVar;
 			if (!richColorVar) continue;
 
-			const colorSwatchPaths = companionColorSwatchDataPaths(richColorVar.ColorSwatchForChoices?.AssetPathName);
+			const colorSwatchAssetPath = richColorVar.ColorSwatchForChoices?.AssetPathName || "";
+			const colorSwatchAssetName = colorSwatchAssetPath.split('/').pop().split('.')[0];
+			if ((cosmeticType === "Car Body" || cosmeticType === "Decal") && /^CS_Bodies_PrimaryColor(?:120|_BB)?$/i.test(colorSwatchAssetName)) {
+				const bodyColorSuffix = /\s+Body Color\s*$/i;
+				const templateSuffix = /120$/i.test(colorSwatchAssetName) ? '120' : /_BB$/i.test(colorSwatchAssetName) ? 'BB' : '';
+				vehicleBodyColorTemplateName = `VehicleColors${templateSuffix}|${localizedChannelName.replace(bodyColorSuffix, '').trim()}`;
+				continue;
+			}
+
+			const colorSwatchPaths = companionColorSwatchDataPaths(colorSwatchAssetPath);
 			let fallbackColorSwatchPath = richColorVar.ColorSwatchForChoices.AssetPathName.split('.')[0] || "";
 			fallbackColorSwatchPath =
 				DATA_BASE_PATH +
@@ -1033,6 +1044,7 @@ async function generateStyleSection(data, name, cosmeticType, isFestivalCosmetic
 			variantChannels.get(channelName).variants.push(variantName);
 
 			const chTag = props.VariantChannelTag?.TagName || "";
+			if (chTag.startsWith("Cosmetics.Variant.Channel.Vehicle.Painted")) paintedChannels.add(channelName);
 			if (chTag && channelIconMap && channelIconMap[chTag]) {
 				variantChannels.get(channelName).icon = channelIconMap[chTag];
 			}
@@ -1117,13 +1129,16 @@ async function generateStyleSection(data, name, cosmeticType, isFestivalCosmetic
 		}
 	}
 
-	if (variantChannels.size === 0) {
+	// A vehicle body color template is itself selectable-style content, even when
+	// the body has no additional variant channels (for example, CarBody_Bullet).
+	if (variantChannels.size === 0 && !vehicleBodyColorTemplateName) {
 		return ["", null, {}, filenameTagMap, variantMatchesMain];
 	}
 
-	// Don't generate style section if all style images are the default empty image
+	// Don't generate a regular style section if all style images are the default
+	// empty image. Do not suppress the vehicle color template when it is present.
 	const nonEmptyStyleImages = Object.values(styleImages).filter(v => typeof v === 'string' && v.length > 0);
-	if (nonEmptyStyleImages.length > 0 && nonEmptyStyleImages.every(v => v === "Empty (v31.40) - Icon - Fortnite.png")) {
+	if (!vehicleBodyColorTemplateName && nonEmptyStyleImages.length > 0 && nonEmptyStyleImages.every(v => v === "Empty (v31.40) - Icon - Fortnite.png")) {
 		return ["", null, {}, filenameTagMap, variantMatchesMain];
 	}
 
@@ -1232,8 +1247,10 @@ async function generateStyleSection(data, name, cosmeticType, isFestivalCosmetic
 	// Split channels into immutable and normal groups
 	const immutableEntries = [];
 	const normalEntries = [];
+	const paintedEntries = [];
 	for (const [channel, info] of variantChannels) {
 		if (immutableChannels.has(channel)) immutableEntries.push([channel, info]);
+		else if (paintedChannels.has(channel)) paintedEntries.push([channel, info]);
 		else normalEntries.push([channel, info]);
 	}
 
@@ -1247,7 +1264,25 @@ async function generateStyleSection(data, name, cosmeticType, isFestivalCosmetic
 	normalEntries.sort((a, b) => channelWeight(a[0]) - channelWeight(b[0]));
 
 	let styleSectionBody = "";
-	if (immutableEntries.length > 0 && normalEntries.length > 0) {
+	// Vehicle primary body colors always use the shared wiki color template.
+	// The scrollbox encloses all related content; neither the template nor painted
+	// style tables need an extra centering wrapper.
+	if (vehicleBodyColorTemplateName) {
+		styleSectionBody = "{{Scrollbox Clear|BoxHeight=700|Content=\n";
+		styleSectionBody += `{{${vehicleBodyColorTemplateName}}}\n`;
+		if (immutableEntries.length > 0) {
+			styleSectionBody += "\n" + buildTable(immutableEntries, 'New Style Header', 'new-style', 'Sidekick Style', false, false, 'radius-50') + "\n";
+		}
+		if (paintedEntries.length > 0) {
+			// The template already ends with its own layout; place painted styles
+			// immediately after it without adding center tags or a blank line.
+			styleSectionBody += buildTable(paintedEntries, 'Style Header', 'style-text', 'Style Background', true) + "\n";
+		}
+		if (normalEntries.length > 0) {
+			styleSectionBody += "\n" + buildTable(normalEntries, 'Style Header', 'style-text', 'Style Background', true) + "\n";
+		}
+		styleSectionBody += "}}";
+	} else if (immutableEntries.length > 0 && normalEntries.length > 0) {
 		styleSectionBody += "{{Scrollbox Clear|BoxHeight=700|Content=\n<tabber>\n";
 		// Two separate tables: immutable first, then normal
 		styleSectionBody += "|-|Appearance=\n" + buildTable(immutableEntries, 'New Style Header', 'new-style', 'Sidekick Style', false, false, 'radius-50') + "\n\n";
@@ -1256,17 +1291,19 @@ async function generateStyleSection(data, name, cosmeticType, isFestivalCosmetic
 	} else if (immutableEntries.length > 0) {
 		// Only immutable channels
 		styleSectionBody = buildTable(immutableEntries, 'New Style Header', 'new-style', 'Sidekick Style', false, false, 'radius-50');
-	} else {
-		// Only normal channels
-		if (cosmeticType == "Car Body" || cosmeticType == "Decal" || hasSpriteVariants) {
-			styleSectionBody = "{{Scrollbox Clear|BoxHeight=700|Content=\n";
+	} else if (cosmeticType == "Car Body" || cosmeticType == "Decal" || hasSpriteVariants) {
+		styleSectionBody = "{{Scrollbox Clear|BoxHeight=700|Content=\n";
+		if (normalEntries.length > 0) {
 			styleSectionBody += "<center>\n";
 			styleSectionBody += buildTable(normalEntries, 'Style Header', hasSpriteVariants ? 'style-text' : '', 'Style Background', true, !hasSpriteVariants);
 			styleSectionBody += "\n</center>";
-			styleSectionBody += "\n}}";
-		} else {
-			styleSectionBody = buildTable(normalEntries, 'Style Header', 'style-text', 'Style Background');
 		}
+		if (paintedEntries.length > 0) {
+			styleSectionBody += "\n" + buildTable(paintedEntries, 'Style Header', 'style-text', 'Style Background', true);
+		}
+		styleSectionBody += "\n}}";
+	} else {
+		styleSectionBody = buildTable(normalEntries, 'Style Header', 'style-text', 'Style Background');
 	}
 
 	let featured = null;

@@ -559,7 +559,8 @@ async function extractPickaxeSubtype(weapon_definition) {
 			"GAB_Melee_DualWield_Fists_ImpactCombo_Athena"
 		],
 		"Switching": [
-			"GAB_Melee_Sythe_ImpactCombo_Athena"
+			"GAB_Melee_Sythe_ImpactCombo_Athena",
+			"GAB_Melee_Scythe1H_ImpactCombo_Athena"
 		],
 		"Claw": [
 			"GAB_Melee_DualWield_Claw_ImpactCombo_Athena"

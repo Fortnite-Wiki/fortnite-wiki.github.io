@@ -114,10 +114,12 @@ LOC_DIRECTORY = os.path.join(
     r"Content\Localization"
 )
 
-RACING_LOC_DIRECTORY = os.path.join(
+RACING_LOC_ROOT = os.path.join(
     BASE_DIR,
-    r"Plugins\GameFeatures\VehicleCosmetics\Content\Localization\VehicleCosmetics"
+    r"Plugins\GameFeatures\VehicleCosmetics\Content\Localization"
 )
+RACING_LOC_DIRECTORY = os.path.join(RACING_LOC_ROOT, "VehicleCosmetics")
+RACING_LOC_CHUNK_PATTERN = re.compile(r"^VehicleCosmetics_locchunk(\d+)$", re.IGNORECASE)
 
 FIGURE_COSMETICS_DIR = os.path.join(
     BASE_DIR,
@@ -886,26 +888,58 @@ def copy_and_gzip(src_root, dest_root, label, filename_pattern=None):
             count += 1
     print(f"{count} JSON files checked in {label}; {gzip_cache.written - written_before} compressed")
 
-# Copy and compress RACING_LOC_DIRECTORY
-if os.path.exists(RACING_LOC_DIRECTORY):
-    target_path = os.path.join(os.path.join(os.path.dirname(__file__), "localization"), "VehicleCosmetics")
+def copy_and_gzip_vehicle_localization(src_root, output_folder):
+    """Copy and gzip one VehicleCosmetics localization folder, including chunks."""
+    target_path = os.path.join(
+        os.path.dirname(__file__),
+        "localization",
+        output_folder,
+    )
+    os.makedirs(target_path, exist_ok=True)
+
     keep = set()
     count = 0
-    for root, _, files in os.walk(RACING_LOC_DIRECTORY):
-        relative = os.path.relpath(root, RACING_LOC_DIRECTORY)
+    for root, _, files in os.walk(src_root):
+        relative = os.path.relpath(root, src_root)
         for file in files:
             src_path = os.path.join(root, file)
             dest_path = os.path.join(target_path, relative, file)
-            if file.endswith('.gz'):
+            if file.endswith(".gz"):
                 copy_if_changed(src_path, dest_path)
             else:
-                dest_path += '.gz'
+                dest_path += ".gz"
                 gzip_cache.compress(src_path, dest_path)
                 count += 1
             keep.add(Path(dest_path).resolve())
+
     prune_generated_gz(target_path, keep)
-    
-    print(f"Moved and compressed {count} Racing localization JSON files from RACING_LOC_DIRECTORY")
+    print(
+        f"Moved and compressed {count} VehicleCosmetics localization files "
+        f"from {os.path.basename(src_root)}"
+    )
+
+
+# Process the original VehicleCosmetics localization folder, if present.
+if os.path.isdir(RACING_LOC_DIRECTORY):
+    copy_and_gzip_vehicle_localization(RACING_LOC_DIRECTORY, "VehicleCosmetics")
+
+# Process chunked folders alongside VehicleCosmetics, e.g. VehicleCosmetics_locchunk1029.
+if os.path.isdir(RACING_LOC_ROOT):
+    racing_chunk_folders = sorted(
+        (
+            entry
+            for entry in os.listdir(RACING_LOC_ROOT)
+            if RACING_LOC_CHUNK_PATTERN.fullmatch(entry)
+            and os.path.isdir(os.path.join(RACING_LOC_ROOT, entry))
+        ),
+        key=lambda folder: int(RACING_LOC_CHUNK_PATTERN.fullmatch(folder).group(1)),
+    )
+    for folder in racing_chunk_folders:
+        copy_and_gzip_vehicle_localization(
+            os.path.join(RACING_LOC_ROOT, folder),
+            folder,
+        )
+
 
 def localization_folder_sort_key(folder):
     match = re.fullmatch(r"Fortnite_locchunk(\d+)", folder)
@@ -913,9 +947,12 @@ def localization_folder_sort_key(folder):
         return (0, -int(match.group(1)), folder)
     if folder == "Fortnite":
         return (1, 0, folder)
+    match = RACING_LOC_CHUNK_PATTERN.fullmatch(folder)
+    if match:
+        return (2, -int(match.group(1)), folder)
     if folder == "VehicleCosmetics":
-        return (2, 0, folder)
-    return (3, 0, folder)
+        return (3, 0, folder)
+    return (4, 0, folder)
 
 def build_localization_index():
     localization_root = os.path.join(os.path.dirname(__file__), "localization")
